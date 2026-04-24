@@ -1,6 +1,6 @@
-# HermesKB - iOS Knowledge Base & Terminal for Hermes
+# HermesKB - Hermes Knowledge Base Client
 
-An iOS app to browse your Hermes knowledge base (like Obsidian) and interact with the Hermes server via terminal.
+Clients for browsing and interacting with the Hermes knowledge base from iOS and web browsers.
 
 ## Architecture
 
@@ -20,15 +20,32 @@ An iOS app to browse your Hermes knowledge base (like Obsidian) and interact wit
 │  │ Sessions  │  │                            │  │  memories/    │  │
 │  └───────────┘  │                            │  └───────────────┘  │
 └─────────────────┘                            └─────────────────────┘
+┌─────────────────┐         HTTP
+│   Web App       │ ◄──────────────────────►   (same server)
+│   (Vue 3+Vite)  │
+│                 │
+│  ┌───────────┐  │
+│  │ KB Browser│  │
+│  └───────────┘  │
+│  ┌───────────┐  │
+│  │ Terminal  │  │
+│  └───────────┘  │
+│  ┌───────────┐  │
+│  │ Sessions  │  │
+│  └───────────┘  │
+└─────────────────┘
 ```
 
 ## Features
 
-- **Knowledge Browser**: Browse skills directory like Obsidian (tree view, file content, search)
-- **Terminal**: Execute commands on the Hermes server
-- **Sessions**: Browse past conversation history
-- **Markdown Rendering**: View skill files with formatted content
-- **Search**: Full-text search across all knowledge files
+| Feature | iOS (SwiftUI) | Web (Vue 3) |
+|---------|---------------|-------------|
+| Knowledge Browser | Tree view, file content | Tree view, file content |
+| Markdown | Basic parser | Full GFM (marked.js) |
+| Terminal | Yes | Yes |
+| Sessions | Yes | Yes |
+| Platforms | iOS 17+ | Any browser (desktop + mobile) |
+| Edit/Save | No | No (future) |
 
 ## Quick Start
 
@@ -56,7 +73,7 @@ chmod +x ~/hermes-ios/start_kb_api.sh
 
 The server runs on `0.0.0.0:8765` by default.
 
-### 2. Set Up the iOS App in Xcode
+### 2. iOS App Setup
 
 1. Open Xcode on your Mac
 2. Create a new iOS App project:
@@ -67,28 +84,43 @@ The server runs on `0.0.0.0:8765` by default.
 
 3. Copy all `.swift` files from `HermesKB/` into your Xcode project:
    ```
-   Models/KBModels.swift
-   Services/KBAPIService.swift
-   ViewModels/ViewModels.swift
-   ViewModels/SettingsStore.swift
-   Views/ContentView.swift
+   HermesKB/Models/KBModels.swift
+   HermesKB/Services/KBAPIService.swift
+   HermesKB/ViewModels/ViewModels.swift
+   HermesKB/ViewModels/SettingsStore.swift
+   HermesKB/Views/ContentView.swift
    ```
 
 4. In `ContentView.swift`, ensure `HermesKBApp` is set as the `@main` struct.
 
 5. Build and run on your iPhone/iPad.
 
-### 3. Configure the App
+### 3. Web App Setup
 
-1. Open the app on your iPhone
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser. For production:
+
+```bash
+npm run build
+# Serve the dist/ folder with any static file server
+```
+
+### 4. Configure the App
+
+1. Open the app on your iPhone or browser
 2. Go to Settings tab
 3. Enter your server URL: `http://YOUR_SERVER_IP:8765`
 4. Enter your API token
-5. Tap "Test Connection"
+5. Tap/Click "Test Connection"
 
 ## Production Deployment
 
-### Nginx Reverse Proxy (Recommended)
+### Web App with Nginx Reverse Proxy
 
 ```nginx
 server {
@@ -98,17 +130,27 @@ server {
     ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
 
-    location / {
+    # Web frontend
+    root /path/to/hermes-ios/web/dist;
+    index index.html;
+
+    # API backend
+    location /api/ {
         proxy_pass http://127.0.0.1:8765;
         proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Real-IP $addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # SPA fallback
+    location / {
+        try_files $uri $uri/ /index.html;
     }
 }
 ```
 
-### systemd Service
+### API systemd Service
 
 ```ini
 [Unit]
@@ -135,7 +177,7 @@ WantedBy=multi-user.target
 | GET | `/api/kb/file?path=` | Get file content |
 | POST | `/api/kb/search` | Search files |
 | GET | `/api/kb/sessions` | List sessions |
-| GET | `/api/kb/status` | Server status |
+| GET | `/api/status` | Server status |
 | POST | `/api/terminal` | Execute command |
 
 All endpoints require `x-token` header.
@@ -152,14 +194,23 @@ All endpoints require `x-token` header.
 ```
 HermesKB/
 ├── Models/
-│   └── KBModels.swift        # Data models
+│   └── KBModels.swift        # iOS data models
 ├── Services/
-│   └── KBAPIService.swift    # HTTP API client
+│   └── KBAPIService.swift    # iOS HTTP API client
 ├── ViewModels/
-│   ├── ViewModels.swift      # View model classes
-│   └── SettingsStore.swift   # App settings
+│   ├── ViewModels.swift      # iOS view model classes
+│   └── SettingsStore.swift   # iOS app settings
 ├── Views/
-│   └── ContentView.swift     # All UI views
+│   └── ContentView.swift     # iOS all UI views
 ├── start_kb_api.sh           # Server startup script
-└── README.md                 # This file
+├── README.md                 # This file
+└── web/                      # Web frontend
+    ├── index.html
+    ├── vite.config.js
+    └── src/
+        ├── api.js            # Web API client
+        ├── stores/           # Pinia stores
+        ├── views/            # Page components
+        ├── components/       # Reusable components
+        └── styles/           # Global styles
 ```
