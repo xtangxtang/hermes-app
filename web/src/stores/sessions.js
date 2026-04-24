@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useSettingsStore } from './settings'
 
 export const useSessionsStore = defineStore('sessions', {
   state: () => ({
@@ -15,6 +16,7 @@ export const useSessionsStore = defineStore('sessions', {
       try {
         this.sessions = await api.getSessions()
       } catch (e) {
+        if (e.message === 'Invalid API token') useSettingsStore().authError = true
         this.error = e.message
       }
       this.isLoading = false

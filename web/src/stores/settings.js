@@ -6,10 +6,11 @@ export const useSettingsStore = defineStore('settings', {
     apiToken: localStorage.getItem('apiToken') || '',
     testResult: null,
     isTesting: false,
+    authError: false,
   }),
 
   getters: {
-    isConfigured: (state) => !!state.serverURL && !!state.apiToken,
+    isConfigured: (state) => !state.authError && !!state.serverURL && !!state.apiToken,
   },
 
   actions: {
@@ -24,6 +25,14 @@ export const useSettingsStore = defineStore('settings', {
       }
     },
 
+    clearAuth() {
+      this.serverURL = ''
+      this.apiToken = ''
+      this.authError = false
+      localStorage.removeItem('serverURL')
+      localStorage.removeItem('apiToken')
+    },
+
     async testConnection(api) {
       this.isTesting = true
       this.testResult = null
@@ -34,6 +43,9 @@ export const useSettingsStore = defineStore('settings', {
           message: `Skills: ${status.skillsCount}, Sessions: ${status.sessionsCount}`,
         }
       } catch (e) {
+        if (e.message === 'Invalid API token') {
+          this.authError = true
+        }
         this.testResult = { ok: false, message: e.message }
       }
       this.isTesting = false

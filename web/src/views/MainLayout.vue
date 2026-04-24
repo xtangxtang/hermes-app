@@ -40,7 +40,7 @@
       <KnowledgeView v-if="activeTab === 'knowledge'" />
       <TerminalView v-if="activeTab === 'terminal'" />
       <SessionsView v-if="activeTab === 'sessions'" />
-      <SettingsView v-if="activeTab === 'settings'" />
+      <SettingsView v-if="activeTab === 'settings'" @reconfigure="emit('reconfigure')" />
     </main>
   </div>
 </template>
@@ -51,6 +51,8 @@ import KnowledgeView from './KBView.vue'
 import TerminalView from './TerminalView.vue'
 import SessionsView from './SessionsView.vue'
 import SettingsView from './SettingsView.vue'
+
+const emit = defineEmits(['reconfigure'])
 
 const tabs = [
   { id: 'knowledge', icon: '&#128218;', label: 'Knowledge' },

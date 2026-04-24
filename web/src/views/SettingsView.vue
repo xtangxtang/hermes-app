@@ -29,12 +29,16 @@
         @click="testConnection"
       >
         <span v-if="settings.isTesting">Testing...</span>
-        <span v-else>Test Connection</span>
+        <span v-else>Test & Save</span>
       </button>
 
       <div v-if="settings.testResult" class="test-result" :class="{ ok: settings.testResult.ok }">
         {{ settings.testResult.message }}
       </div>
+
+      <button class="btn btn-danger" @click="resetConfig">
+        Reset Configuration
+      </button>
 
       <div class="info-section">
         <h3>About</h3>
@@ -56,6 +60,8 @@ const settings = useSettingsStore()
 const formURL = ref(settings.serverURL)
 const formToken = ref(settings.apiToken)
 
+const emit = defineEmits(['reconfigure'])
+
 watch(() => settings.serverURL, (v) => { formURL.value = v })
 watch(() => settings.apiToken, (v) => { formToken.value = v })
 
@@ -65,6 +71,13 @@ async function testConnection() {
   if (settings.testResult.ok) {
     settings.update({ serverURL: formURL.value, apiToken: formToken.value })
   }
+}
+
+function resetConfig() {
+  settings.update({ serverURL: '', apiToken: '' })
+  localStorage.removeItem('serverURL')
+  localStorage.removeItem('apiToken')
+  emit('reconfigure')
 }
 </script>
 
@@ -133,6 +146,23 @@ h2 {
 .test-result:not(.ok) {
   background: rgba(239, 68, 68, 0.1);
   color: var(--error);
+}
+
+.btn-danger {
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  color: var(--error);
+  border: 1px solid var(--error);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-top: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-danger:hover {
+  background: rgba(239, 68, 68, 0.1);
 }
 
 .info-section {

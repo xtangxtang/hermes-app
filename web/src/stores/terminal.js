@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useSettingsStore } from './settings'
 
 export const useTerminalStore = defineStore('terminal', {
   state: () => ({
@@ -20,6 +21,7 @@ export const useTerminalStore = defineStore('terminal', {
         if (res.error) this.output += res.error
         this.output += '\n'
       } catch (e) {
+        if (e.message === 'Invalid API token') useSettingsStore().authError = true
         this.error = e.message
         this.output += `$ ${cmd}\nError: ${e.message}\n\n`
       }

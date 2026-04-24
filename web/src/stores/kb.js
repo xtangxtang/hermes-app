@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useSettingsStore } from './settings'
 
 export const useKBStore = defineStore('kb', {
   state: () => ({
@@ -19,6 +20,7 @@ export const useKBStore = defineStore('kb', {
       try {
         this.tree = await api.getTree()
       } catch (e) {
+        if (e.message === 'Invalid API token') useSettingsStore().authError = true
         this.error = e.message
       }
       this.isLoading = false
@@ -30,6 +32,7 @@ export const useKBStore = defineStore('kb', {
       try {
         this.selectedFile = await api.getFile(path)
       } catch (e) {
+        if (e.message === 'Invalid API token') useSettingsStore().authError = true
         this.error = e.message
         this.selectedFile = null
       }
@@ -48,6 +51,7 @@ export const useKBStore = defineStore('kb', {
       try {
         this.searchResults = await api.search(query)
       } catch (e) {
+        if (e.message === 'Invalid API token') useSettingsStore().authError = true
         this.error = e.message
       }
       this.isSearching = false
