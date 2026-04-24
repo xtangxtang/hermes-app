@@ -120,10 +120,15 @@ def is_allowed_file(rel_path: str, base_dir: str) -> bool:
 
 
 def build_tree(directory: str, base_path: str, depth: int = 0, max_depth: int = 5) -> list:
-    """Build a file tree, only including allowed directories and files."""
+    """Build a file tree, only including allowed directories and files.
+    
+    At the root level, only show allowed subdirectories (skills/, memories/).
+    Inside those subdirectories, show allowed files recursively.
+    """
     if depth > max_depth:
         return []
 
+    is_root = (os.path.normpath(directory) == os.path.normpath(base_path))
     tree = []
     try:
         entries = sorted(os.listdir(directory))
@@ -135,12 +140,12 @@ def build_tree(directory: str, base_path: str, depth: int = 0, max_depth: int = 
             continue
 
         full_path = os.path.join(directory, entry)
-        rel_path = os.path.relpath(full_path, base_path)
 
         if os.path.isdir(full_path):
-            # Only recurse into allowed directories
-            if entry not in ALLOWED_DIRS:
+            # At root level: only recurse into allowed directories
+            if is_root and entry not in ALLOWED_DIRS:
                 continue
+            rel_path = os.path.relpath(full_path, base_path)
             children = build_tree(full_path, base_path, depth + 1, max_depth)
             tree.append({
                 "name": entry,
@@ -149,12 +154,16 @@ def build_tree(directory: str, base_path: str, depth: int = 0, max_depth: int = 
                 "children": children,
             })
         else:
+            # Skip root-level files entirely
+            if is_root:
+                continue
             # Only include files with allowed extensions
             ext = os.path.splitext(entry)[1].lower()
             if ext not in ALLOWED_EXTENSIONS:
                 continue
             if entry in DENIED_FILES:
                 continue
+            rel_path = os.path.relpath(full_path, base_path)
             tree.append({
                 "name": entry,
                 "type": "file",
